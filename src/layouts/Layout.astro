@@ -137,13 +137,19 @@ const imageUrl = new URL(image, siteUrl).href;
         <CartDrawer />
         <ToasterComponent client:load />
 
-        <!-- Open all external links in a new tab -->
+        <!-- Open external links in a new tab; keep Findable Home links in the same tab -->
         <script>
             function openExternalLinksInNewTab() {
                 document.querySelectorAll('a[href^="http"]').forEach((link) => {
                     const url = new URL(link.href);
+                    const isFindableHome =
+                        url.hostname === window.location.hostname ||
+                        url.hostname === "findablehome.me" ||
+                        url.hostname === "www.findablehome.me";
 
-                    if (url.hostname !== window.location.hostname) {
+                    if (isFindableHome) {
+                        link.removeAttribute("target");
+                    } else {
                         link.setAttribute("target", "_blank");
 
                         const rel = new Set(

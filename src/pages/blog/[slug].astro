@@ -29,7 +29,7 @@ const relatedPosts = blogPosts.filter((p) => p.slug !== post.slug).slice(0, 2);
   schema={[articleSchema, breadcrumbSchema]}
   title={post.seoTitle ?? post.title}
   description={post.metaDescription ?? post.description}
-  canonical={`/blog/${post.slug}`}
+  canonical={`/blog/${post.slug}/`}
   ogType="article"
   image={post.image}
 >
@@ -79,6 +79,7 @@ const relatedPosts = blogPosts.filter((p) => p.slug !== post.slug).slice(0, 2);
       alt={post.imageAlt ?? post.title}
       width="1600"
       height="900"
+      loading="eager"
       fetchpriority="high"
       class="w-full h-auto max-h-[36rem] object-cover object-center mb-8 md:mb-10"
     />
@@ -89,6 +90,10 @@ const relatedPosts = blogPosts.filter((p) => p.slug !== post.slug).slice(0, 2);
       } ${
         post.slug === "pantry-organization-categories"
           ? "pantry-organization-categories"
+          : ""
+      } ${
+        post.slug === "small-pantry-shelf-ideas"
+          ? "small-pantry-shelf-ideas pantry-organization-categories"
           : ""
       }`}
       set:html={post.content.replace(/<p class="affiliate-disclosure">.*?<\/p>\s*/s, "")}
