@@ -1,7 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
 
-
 const announcements = [
   "Practical storage ideas for small spaces",
   "Renter-friendly organization without permanent changes",
@@ -9,6 +8,7 @@ const announcements = [
   "Simple solutions for everyday household clutter",
 ];
 ---
+
 <div
   id="announcement-bar"
   class="bg-black text-white text-xs sm:text-sm py-2 relative z-50 overflow-hidden transition-all duration-300"
@@ -25,7 +25,6 @@ const announcements = [
     </div>
   </div>
 
-  <!-- Close Button -->
   <button
     id="announcement-close"
     class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-white/70 hover:text-white transition-colors cursor-pointer z-50 rounded-full hover:bg-white/10"
@@ -39,46 +38,150 @@ const announcements = [
   import Swiper from "swiper";
   import { Autoplay } from "swiper/modules";
 
-  const initAnnouncementSwiper = () => {
-    const swiperContainer = document.querySelector(".announcement-swiper");
+  const STORAGE_KEY = "findable-home-announcement-slide";
+  const CLOSED_KEY = "findable-home-announcement-closed";
 
-    if (swiperContainer) {
-      new Swiper(".announcement-swiper", {
-        modules: [Autoplay],
-        direction: "vertical",
-        loop: true,
-        autoplay: {
-          delay: 3000,
-          disableOnInteraction: false,
-        },
-        allowTouchMove: false,
-      });
+  const saveCurrentSlide = () => {
+    const container = document.querySelector<HTMLElement>(
+      ".announcement-swiper"
+    );
+
+    const swiper = (
+      container as (HTMLElement & { swiper?: Swiper }) | null
+    )?.swiper;
+
+    if (!swiper || swiper.destroyed) return;
+
+    try {
+      sessionStorage.setItem(
+        STORAGE_KEY,
+        String(swiper.realIndex)
+      );
+    } catch {
+      // Continue if browser storage is unavailable.
+    }
+  };
+
+  const initAnnouncementSwiper = () => {
+    const container = document.querySelector<HTMLElement>(
+      ".announcement-swiper"
+    );
+
+    const bar = document.getElementById("announcement-bar");
+    const closeBtn = document.getElementById("announcement-close");
+
+    if (!container || !bar) return;
+
+    try {
+      if (sessionStorage.getItem(CLOSED_KEY) === "true") {
+        bar.style.display = "none";
+      }
+    } catch {
+      // Continue if browser storage is unavailable.
     }
 
-    const closeBtn = document.getElementById("announcement-close");
-    const bar = document.getElementById("announcement-bar");
+    const existing = (
+      container as HTMLElement & { swiper?: Swiper }
+    ).swiper;
 
-    if (closeBtn && bar) {
+    if (existing && !existing.destroyed) {
+      existing.destroy(true, true);
+    }
+
+    let savedSlide = 0;
+
+    try {
+      const storedSlide = sessionStorage.getItem(STORAGE_KEY);
+
+      if (storedSlide !== null) {
+        const parsedSlide = Number(storedSlide);
+
+        if (
+          Number.isInteger(parsedSlide) &&
+          parsedSlide >= 0 &&
+          parsedSlide < announcements.length
+        ) {
+          savedSlide = parsedSlide;
+        }
+      }
+    } catch {
+      savedSlide = 0;
+    }
+
+    new Swiper(container, {
+      modules: [Autoplay],
+      direction: "vertical",
+      loop: true,
+      slidesPerView: 1,
+      autoHeight: false,
+      initialSlide: savedSlide,
+      autoplay: {
+        delay: 3000,
+        disableOnInteraction: false,
+      },
+      allowTouchMove: false,
+      on: {
+        realIndexChange(swiper) {
+          try {
+            sessionStorage.setItem(
+              STORAGE_KEY,
+              String(swiper.realIndex)
+            );
+          } catch {
+            // Do not interrupt autoplay.
+          }
+        },
+      },
+    });
+
+    if (closeBtn && closeBtn.dataset.initialized !== "true") {
+      closeBtn.dataset.initialized = "true";
+
       closeBtn.addEventListener("click", () => {
+        try {
+          sessionStorage.setItem(CLOSED_KEY, "true");
+        } catch {
+          // The bar can still be closed on this page.
+        }
+
         bar.style.height = "0";
         bar.style.padding = "0";
         bar.style.opacity = "0";
-        setTimeout(() => {
+
+        window.setTimeout(() => {
           bar.style.display = "none";
         }, 300);
       });
     }
   };
 
-  initAnnouncementSwiper();
+  // Save the active slide before Astro swaps page content.
+  document.addEventListener("astro:before-swap", saveCurrentSlide);
+
+  // Initialize after the new page content is available.
+  document.addEventListener("astro:page-load", initAnnouncementSwiper);
   document.addEventListener("astro:after-swap", initAnnouncementSwiper);
+
+  // Also initialize on the first page load.
+  initAnnouncementSwiper();
 </script>
 
 <style>
-  .swiper-slide {
+  .announcement-swiper {
+    height: 1.5rem;
+    overflow: hidden;
+  }
+
+  .announcement-swiper .swiper-wrapper {
+    height: 100%;
+  }
+
+  .announcement-swiper .swiper-slide {
     height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
+    line-height: 1.5rem;
+    box-sizing: border-box;
   }
 </style>
