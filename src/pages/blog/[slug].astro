@@ -88,7 +88,8 @@ const relatedPosts = blogPosts.filter((p) => p.slug !== post.slug).slice(0, 2);
       class={`article-content max-w-none lg:max-w-[800px] ${
         post.slug === "small-pantry-door-ideas" ? "small-pantry-door-ideas" : ""
       } ${
-        post.slug === "pantry-organization-categories"
+        post.slug === "pantry-organization-categories" ||
+        post.slug === "clear-bins-for-pantry-organization"
           ? "pantry-organization-categories"
           : ""
       } ${
